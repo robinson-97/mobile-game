@@ -7,7 +7,7 @@ const DOEL = {5: '5 platen', 8: '8 platen', 10: '10 platen'};
 const BRON = {app: 'YouTube-app', spel: 'In het spel'};
 const UITLEG = {
   spel: 'Je ziet geen titel tijdens het raden. Er kan reclame komen, omdat YouTube je Premium in de browser niet altijd herkent.',
-  app: 'Zonder reclame met je Premium-account. Start de plaat en kom terug, de muziek speelt door. YouTube toont wel de titel, dus het gaat om het jaar.'};
+  app: 'Zonder reclame met je Premium-account. Start de plaat en kom terug, de muziek speelt door. YouTube toont wel de titel, dus het gaat om het jaar. Stopt de muziek? Zet in de YouTube-app bij Instellingen achtergrondafspelen op altijd aan.'};
 const KLEUR = {1950: '#7a2e1f', 1960: '#a3470a', 1970: '#8a5a00', 1980: '#a81766', 1990: '#5b2a9d', 2000: '#1f4bb8', 2010: '#0a6a66', 2020: '#35102b'};
 const kleur = j => KLEUR[Math.floor(j / 10) * 10] || '#35102b';
 
@@ -100,6 +100,18 @@ let slot;
 const wakker = async () => { try { if (S && !inApp() && (!slot || slot.released)) slot = await navigator.wakeLock.request('screen'); } catch {} };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wakker(); });
 
+// Open de echte YouTube-app: in een browservenster stopt de muziek zodra je teruggaat.
+// Binnen claude.ai (een frame) zijn alleen gewone weblinks toegestaan.
+const UA = navigator.userAgent, frame = window.top !== window;
+const ANDROID = /Android/.test(UA), IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+function appLink(id) {
+  const web = 'https://www.youtube.com/watch?v=' + id, a = $('applink'), direct = !frame && (ANDROID || IOS);
+  a.href = !direct ? web : ANDROID
+    ? `intent://www.youtube.com/watch?v=${id}#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=${encodeURIComponent(web)};end`
+    : 'youtube://www.youtube.com/watch?v=' + id;
+  if (direct) a.removeAttribute('target'); else a.target = '_blank';
+}
+
 /* ---------- spelverloop ---------- */
 const FILTER = {alles: () => true, nl: s => s.nl, oud: s => s.jaar < 1990, nieuw: s => s.jaar >= 1990};
 function schud(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -143,7 +155,7 @@ function speelscherm() {
   const p = speler(), app = inApp();
   $('onthul').hidden = true;
   $('draaier').className = app ? 'app' : '';
-  $('applink').hidden = !app; $('applink').href = 'https://www.youtube.com/watch?v=' + S.nu;
+  $('applink').hidden = !app; appLink(S.nu);
   $('ruil').disabled = !p.naalden; $('hint').disabled = !p.naalden || S.hint;
   status(); stapel(); onder();
 }
