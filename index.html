@@ -68,23 +68,12 @@ details ol{margin:10px 0 2px;padding-left:22px}details li{margin-bottom:6px}
 #draaier{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center;background:var(--teal);color:#fff;
   margin:0 -16px;padding:16px}
 #plaat{position:relative;width:200px;height:200px}
-#scherm{position:absolute;inset:0;background:#000;clip-path:circle(29% at 50% 50%)}
-#scherm iframe,#scherm>div{display:block;width:100%;height:100%;border:0}
 #plaat .schijf{position:absolute;inset:0;width:100%;pointer-events:none}
 .schijf{display:block}
-.draait .schijf .rond{animation:draai 2.4s linear infinite}
-.schijf .rond{transform-origin:50% 50%;transform-box:fill-box}
-@keyframes draai{to{transform:rotate(1turn)}}
 #applink{position:absolute;inset:0;border-radius:50%}
 .bediening{display:grid;gap:8px;align-content:center}
 .bediening button{color:var(--inkt);padding:8px 10px;font-size:15px}
 .bediening p{font-size:15px;font-weight:700}
-#draaier.open{display:block;padding:0}
-.open #plaat{width:100%;height:auto;aspect-ratio:16/9}
-.open #scherm{clip-path:none}
-.open .schijf,.open .bediening{display:none}
-#draaier.open.app{display:none}
-
 .stapel{list-style:none;margin:14px 0 0;padding:0 0 12px}
 .rug{display:flex;align-items:center;gap:12px;min-height:50px;padding:5px 14px;border-radius:4px;color:#fff;line-height:1.2}
 .rug .jaar{font-size:25px;flex:none;width:66px}
@@ -134,8 +123,7 @@ dialog div{display:grid;gap:8px;margin-top:16px}
   </fieldset>
   <fieldset><legend>Welke platen?</legend><div class="keuze" id="kMuziek"></div></fieldset>
   <fieldset id="fDoel"><legend>Wie wint?</legend><div class="keuze" id="kDoel"></div></fieldset>
-  <fieldset><legend>Waar speelt de muziek?</legend><div class="keuze" id="kBron"></div>
-    <p class="uitleg" id="bronUitleg"></p></fieldset>
+  <p class="uitleg" style="margin:0">De muziek speelt in de YouTube-app, met Premium zonder reclame en op de achtergrond. Stopt de muziek? Zet daar in de instellingen achtergrondafspelen op altijd aan.</p>
   <button class="hoofd" id="begin">Begin nieuw spel</button>
   <details><summary>Zo speel je</summary><ol>
     <li>Iedereen begint met één plaat.</li>
@@ -150,10 +138,9 @@ dialog div{display:grid;gap:8px;margin-top:16px}
   <div class="balk"><h2 id="wie"></h2><b id="naalden"></b><button id="stop">Stop</button></div>
   <div class="stand" id="stand"></div>
   <section id="draaier" aria-label="Platenspeler">
-    <div id="plaat"><div id="scherm"><div id="yt"></div></div><div data-schijf aria-hidden="true"></div>
-      <a id="applink" target="_blank" rel="noopener" aria-label="Speel deze plaat in YouTube" hidden></a></div>
+    <div id="plaat"><div data-schijf aria-hidden="true"></div>
+      <a id="applink" target="_blank" rel="noopener" aria-label="Speel deze plaat in YouTube"></a></div>
     <div class="bediening"><p id="status" aria-live="polite"></p>
-      <button id="pauze">Pauze</button><button id="spoel">20 sec verder</button>
       <button id="ruil">Andere plaat</button><button id="hint">Decennium</button></div>
   </section>
   <div id="onthul" hidden></div>

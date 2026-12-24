@@ -4,16 +4,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const SLEUTEL = 'draaijaar-v1';
 const MUZIEK = {alles: 'Alles', nl: 'Nederlands', oud: 'Tot 1990', nieuw: 'Vanaf 1990'};
 const DOEL = {5: '5 platen', 8: '8 platen', 10: '10 platen'};
-const BRON = {app: 'YouTube-app', spel: 'In het spel'};
-const UITLEG = {
-  spel: 'Je ziet geen titel tijdens het raden. Er kan reclame komen, omdat YouTube je Premium in de browser niet altijd herkent.',
-  app: 'Zonder reclame met je Premium-account. Start de plaat en kom terug, de muziek speelt door. YouTube toont wel de titel, dus het gaat om het jaar. Stopt de muziek? Zet in de YouTube-app bij Instellingen achtergrondafspelen op altijd aan.'};
 const KLEUR = {1950: '#7a2e1f', 1960: '#a3470a', 1970: '#8a5a00', 1980: '#a81766', 1990: '#5b2a9d', 2000: '#1f4bb8', 2010: '#0a6a66', 2020: '#35102b'};
 const kleur = j => KLEUR[Math.floor(j / 10) * 10] || '#35102b';
 
-let O = {namen: [''], muziek: 'alles', doel: '5', bron: 'app', gezien: [], record: 0};
+let O = {namen: [''], muziek: 'alles', doel: '5', gezien: [], record: 0};
 let S = null; // lopend spel
-let kapot = new Set(); // platen die YouTube niet wil afspelen
 try {
   const d = JSON.parse(localStorage.getItem(SLEUTEL) || '{}');
   Object.assign(O, d.O); S = d.S || null;
@@ -28,78 +23,15 @@ document.querySelectorAll('[data-schijf]').forEach(e => e.innerHTML =
   <g class="rond"><circle cx="100" cy="100" r="99" fill="none"/><path d="M100 14a86 86 0 0 1 61 25L140 60a57 57 0 0 0-40-17zM100 186a86 86 0 0 1-61-25l21-21a57 57 0 0 0 40 17z" fill="#fff" fill-opacity=".14"/>
   <circle cx="100" cy="100" r="60" fill="#ffc93c"/><path d="M40 100a60 60 0 0 0 120 0z" fill="#f6a9c6"/></g>
   <path class="tek" d="M86 74v52l44-26z" fill="#35102b"/></svg>`);
-const teken = speelt => { document.querySelector('#plaat .tek').setAttribute('d', speelt ? 'M80 76h14v48H80zM106 76h14v48h-14z' : 'M86 74v52l44-26z'); };
 
 let toastT;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 3800); }
 function toon(id) { for (const s of ['start', 'spel', 'einde']) $(s).hidden = s !== id; scrollTo(0, 0); }
 
 /* ---------- YouTube ---------- */
-let yt = null, klaar = false, geladen = null, ooit = false, wachtT, embedKan = true;
-const inApp = () => O.bron === 'app' || !embedKan;
-function naarApp(reden) {
-  if (!embedKan) return;
-  embedKan = false; clearTimeout(wachtT);
-  if (O.bron === 'spel' && S) { toast(reden); if (!$('spel').hidden) speelscherm(); }
-  opties();
+function status() {
+  $('status').textContent = S.hint ? `Uit de jaren ${Math.floor(lied(S.nu).jaar / 10) * 10}` : 'Tik op de plaat en kom terug. De muziek speelt door.';
 }
-let apiGevraagd = false;
-function laadApi() {
-  if (apiGevraagd) return; apiGevraagd = true;
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  s.onerror = () => naarApp('Hier speelt de muziek via de YouTube-app.');
-  document.head.append(s);
-}
-window.onYouTubeIframeAPIReady = () => { if (S && !inApp()) plaatOp(false); };
-const GEEN = 'De speler start hier niet. De muziek gaat via de YouTube-app.';
-function plaatOp(meteen) {
-  if (inApp() || !S) return;
-  if (!window.YT?.Player) return laadApi();
-  if (!yt) {
-    geladen = S.nu;
-    wachtT = setTimeout(() => naarApp(GEEN), 12000);
-    yt = new YT.Player('yt', {videoId: S.nu, width: '100%', height: '100%',
-      playerVars: {controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, ...(/^http/.test(location.origin) && {origin: location.origin})},
-      events: {
-        onReady() { klaar = true; clearTimeout(wachtT); if (S && geladen !== S.nu) plaatOp(false); else status(); },
-        onStateChange: e => {
-          if (e.data === 1) { ooit = true; clearTimeout(wachtT); }
-          if (e.data === 0) { yt.seekTo(0); yt.playVideo(); }
-          status(e.data);
-        },
-        onError: e => {
-          if (e.data === 153) return naarApp(GEEN);
-          if (!S || S.fase === 'onthuld') return;
-          kapot.add(S.nu); pakPlaat(); bewaar(); toast('Die plaat mag hier niet spelen. Je krijgt een andere.');
-          speelscherm(); plaatOp(true);
-        }}});
-    return;
-  }
-  if (!klaar || geladen === S.nu) return;
-  geladen = S.nu;
-  if (meteen && ooit) yt.loadVideoById(S.nu); else yt.cueVideoById(S.nu);
-  status(3);
-  clearTimeout(wachtT); wachtT = setTimeout(() => status(), 4000);
-}
-function status(st) {
-  if (!S || S.fase === 'onthuld') return;
-  const app = inApp();
-  if (st === undefined) st = klaar && yt?.getPlayerState ? yt.getPlayerState() : null;
-  const speelt = !app && st === 1;
-  $('draaier').classList.toggle('draait', speelt); teken(speelt);
-  $('status').textContent = S.hint ? `Uit de jaren ${Math.floor(lied(S.nu).jaar / 10) * 10}` :
-    app ? 'Tik op de plaat. YouTube gaat open.' : speelt ? 'Welk jaar is dit?' : st === 3 || !klaar ? 'Plaat wordt opgezet' : 'Tik op de plaat';
-  $('pauze').hidden = $('spoel').hidden = app || !ooit;
-  $('pauze').textContent = speelt ? 'Pauze' : 'Speel';
-}
-$('pauze').onclick = () => yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
-$('spoel').onclick = () => { yt.seekTo(yt.getCurrentTime() + 20, true); yt.playVideo(); };
-
-let slot;
-const wakker = async () => { try { if (S && !inApp() && (!slot || slot.released)) slot = await navigator.wakeLock.request('screen'); } catch {} };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) wakker(); });
-
 // Open de echte YouTube-app: in een browservenster stopt de muziek zodra je teruggaat.
 // Binnen claude.ai (een frame) zijn alleen gewone weblinks toegestaan.
 const UA = navigator.userAgent, frame = window.top !== window;
@@ -118,13 +50,13 @@ function schud(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floo
 function trek() {
   if (!S.bak.length) { // opnieuw schudden, zonder de platen die al ergens liggen
     const ligt = new Set([S.nu, ...S.spelers.flatMap(p => p.stapel)]);
-    const over = SONGS.filter(FILTER[S.muziek]).map(s => s.id).filter(id => !ligt.has(id) && !kapot.has(id));
+    const over = SONGS.filter(FILTER[S.muziek]).map(s => s.id).filter(id => !ligt.has(id));
     S.bak = schud(over).sort((a, b) => O.gezien.includes(b) - O.gezien.includes(a)); // achteraan pakken: ongehoord eerst
   }
   return S.bak.pop();
 }
 function pakPlaat() {
-  let id; do id = trek(); while (id && kapot.has(id));
+  const id = trek();
   if (!id) return false;
   S.nu = id; S.plek = null; S.gok = null; S.hint = false; S.fase = 'kies';
   O.gezien = [...O.gezien.filter(x => x !== id), id].slice(-Math.floor(SONGS.length * .8));
@@ -137,10 +69,10 @@ $('begin').onclick = () => {
   const namen = O.namen.map((n, i) => n.trim() || `Speler ${i + 1}`);
   S = {muziek: O.muziek, doel: +O.doel, beurt: 0, levens: 3, bak: [], nu: null, spelers: namen.map(naam => ({naam, stapel: [], naalden: 1}))};
   for (const p of S.spelers) p.stapel.push(trek());
-  pakPlaat(); bewaar(); hervat(true);
+  pakPlaat(); bewaar(); hervat();
 };
-$('verder').onclick = () => hervat(true);
-function hervat(meteen) { toon('spel'); S.fase === 'onthuld' ? onthul() : speelscherm(); plaatOp(meteen); wakker(); }
+$('verder').onclick = () => hervat();
+function hervat() { toon('spel'); S.fase === 'onthuld' ? onthul() : speelscherm(); }
 
 const rug = (s, nieuw) => `<div class="rug${nieuw ? ' nieuw' : ''}" style="background:${kleur(s.jaar)}"><span class="jaar">${s.jaar}</span><div><b>${esc(s.titel)}</b><i>${esc(s.artiest)}</i></div></div>`;
 function kop() {
@@ -152,10 +84,10 @@ function kop() {
 }
 function speelscherm() {
   kop();
-  const p = speler(), app = inApp();
+  const p = speler();
   $('onthul').hidden = true;
-  $('draaier').className = app ? 'app' : '';
-  $('applink').hidden = !app; appLink(S.nu);
+  $('draaier').hidden = false;
+  appLink(S.nu);
   $('ruil').disabled = !p.naalden; $('hint').disabled = !p.naalden || S.hint;
   status(); stapel(); onder();
 }
@@ -187,7 +119,7 @@ $('stapel').onclick = e => {
   const over = h.getBoundingClientRect().bottom + 12 - $('onder').getBoundingClientRect().top;
   if (over > 0) scrollBy({top: over, behavior: 'smooth'});
 };
-$('ruil').onclick = () => { const p = speler(); if (!p.naalden) return; p.naalden--; if (!pakPlaat()) { p.naalden++; return toast('De platenbak is leeg.'); } bewaar(); speelscherm(); plaatOp(true); };
+$('ruil').onclick = () => { const p = speler(); if (!p.naalden) return; p.naalden--; if (!pakPlaat()) { p.naalden++; return toast('De platenbak is leeg.'); } bewaar(); speelscherm(); };
 $('hint').onclick = () => { const p = speler(); if (!p.naalden || S.hint) return; p.naalden--; S.hint = true; bewaar(); speelscherm(); };
 
 function leg() {
@@ -202,7 +134,7 @@ function leg() {
 const winnaar = () => solo() ? S.levens <= 0 : speler().stapel.length >= S.doel;
 function onthul() {
   const s = lied(S.nu), {goed, raak} = S.uitslag; kop();
-  $('draaier').className = 'open' + (inApp() ? ' app' : '');
+  $('draaier').hidden = true;
   $('onthul').hidden = false;
   const url = 'https://www.youtube.com/watch?v=' + s.id;
   $('onthul').innerHTML = `<div class="hoes" style="background:${kleur(s.jaar)}"><div><h3>${esc(s.titel)}</h3><span>${esc(s.artiest)}</span></div><span class="jaar">${s.jaar}</span></div>
@@ -217,11 +149,10 @@ function onthul() {
     if (winnaar()) return einde();
     S.beurt = (S.beurt + 1) % S.spelers.length;
     if (!pakPlaat()) return einde('De platenbak is leeg');
-    bewaar(); toon('spel'); speelscherm(); plaatOp(true);
+    bewaar(); toon('spel'); speelscherm();
   };
 }
 function einde(reden) {
-  stil();
   const r = [...S.spelers].sort((a, b) => b.stapel.length - a.stapel.length || b.naalden - a.naalden), een = solo();
   const n = r[0].stapel.length;
   $('einde').innerHTML = `<div class="poster" aria-hidden="true">${document.querySelector('#start [data-schijf]').innerHTML}</div>
@@ -231,8 +162,7 @@ function einde(reden) {
   S = null; bewaar(); toon('einde');
   $('weer').onclick = () => $('begin').click(); $('terug').onclick = naarStart;
 }
-function stil() { try { yt?.pauseVideo?.(); } catch {} try { slot?.release(); } catch {} clearTimeout(wachtT); }
-function naarStart() { stil(); opties(); toon('start'); }
+function naarStart() { opties(); toon('start'); }
 $('stop').onclick = () => $('stopvraag').showModal();
 $('stopNee').onclick = () => $('stopvraag').close();
 $('stopJa').onclick = () => { $('stopvraag').close(); S = null; bewaar(); naarStart(); };
@@ -253,10 +183,6 @@ $('erbij').onclick = () => { O.namen.push(''); bewaar(); spelers(); $('naam' + (
 function opties() {
   spelers(); $('verder').hidden = !S;
   keuze('kMuziek', 'muziek', MUZIEK); keuze('kDoel', 'doel', DOEL);
-  const u = () => { $('bronUitleg').textContent = UITLEG[inApp() ? 'app' : 'spel']; if (O.bron === 'spel') laadApi(); };
-  keuze('kBron', 'bron', embedKan ? BRON : {app: BRON.app}, u);
-  if (!embedKan) $('kBron').querySelector('input').checked = true;
-  u();
 }
 opties();
 }

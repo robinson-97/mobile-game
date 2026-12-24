@@ -6,6 +6,6 @@ Muziekspel voor op één telefoon: luister naar een plaat en leg hem op de goede
 - `game.js`: spelregels en YouTube
 - `songs.js`: platen (titel, artiest, jaar van eerste uitgave, YouTube-id)
 
-Muziek via de YouTube-app (standaard, met Premium zonder reclame en op de achtergrond) of via de ingebedde speler. De ingebedde speler werkt alleen vanaf een webadres, niet als los bestand.
+De muziek speelt in de YouTube-app: met Premium zonder reclame en op de achtergrond.
 
 Lokaal: `python3 -m http.server` en open `http://localhost:8000`.
