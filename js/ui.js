@@ -27,26 +27,26 @@ function hud() {
   el.hud.hidden = mode === 'title';
   el.hud.innerHTML = `<div class="res"><span>${I.c}${Math.round(st.coins + (B ? B.gain.coins : 0))}</span><span>${I.w}${Math.round(st.wis)}</span><span>${I.u}${Math.round(st.unity)}</span></div>
   <div class="hp"><span>Kasteel</span><span class="bar"><i style="width:${h}%;${h < 35 ? 'background:#ff6248' : ''}"></i></span><span>${h}%</span></div>
-  <div class="side"><button data-a="sound" aria-label="Geluid ${snd.on ? 'uit' : 'aan'}zetten"><svg class="i" viewBox="0 0 20 20"><path d="M2 7h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd.on ? '<path d="M13.5 7a4 4 0 010 6M15.5 4.5a7.5 7.5 0 010 11" stroke="currentColor" stroke-width="1.7" fill="none"/>' : '<path d="M13 7l5 6M18 7l-5 6" stroke="currentColor" stroke-width="1.8"/>'}</svg></button></div>`;
+  <div class="side"><button class="rond" data-a="sound" aria-label="Geluid ${snd.on ? 'uit' : 'aan'}zetten"><svg class="i" viewBox="0 0 20 20"><path d="M2 7h4l5-4v14l-5-4H2z" fill="currentColor"/>${snd.on ? '<path d="M13.5 7a4 4 0 010 6M15.5 4.5a7.5 7.5 0 010 11" stroke="currentColor" stroke-width="1.7" fill="none"/>' : '<path d="M13 7l5 6M18 7l-5 6" stroke="currentColor" stroke-width="1.8"/>'}</svg></button></div>`;
 }
+const HOEK = ['noordwest', 'noordoost', 'zuidoost', 'zuidwest'];
 const DIR = ['noordwesten', 'noordoosten', 'zuidoosten', 'zuidwesten'];
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' en ' + a.at(-1) : a[0];
 function dock() {
-  el.dock.hidden = mode === 'title' || mode === 'end' || !!sheetOf;
+  el.dock.className = mode; el.dock.hidden = mode === 'title' || mode === 'end' || !!sheetOf;
   if (mode === 'prep') {
     const w = waveInfo(st), n = w.list.length + (w.boss ? 1 : 0), rc = repairCost(st);
-    el.dock.innerHTML = `<button class="next" data-a="wave"><div><b>Golf ${st.wave}${st.wave <= FINAL ? ' van ' + FINAL : ''}${w.boss ? ': ' + ENEMIES[w.boss].n : ''}</b><small>${n} vijanden uit het ${join(w.dirs.map(d => DIR[d]))}${w.weather ? '. ' + WEATHER[w.weather].n : ''}${w.fresh && st.wave > 1 ? '. Nieuw: ' + ENEMIES[w.fresh].n : ''}</small></div><span>Bekijk</span></button>
-    <div class="row"><button data-a="village">Dorp</button>${rc > 0 && st.heart < 0.995 ? `<button data-a="repair" ${st.coins < rc ? 'disabled' : ''}>Herstel ${rc} ${I.c}</button>` : ''}<button class="go" data-a="fight">Start golf</button></div>`;
+    el.dock.innerHTML = `<button data-a="village">Dorp</button><button class="next" data-a="wave"><b>Golf ${st.wave}${w.boss ? ', eindbaas' : ''}</b><small>${n} uit ${w.dirs.length > 2 ? w.dirs.length + ' kanten' : w.dirs.map(d => HOEK[d]).join(' en ')}</small></button>${rc > 0 && st.heart < 0.995 ? `<button class="her" data-a="repair" aria-label="Herstel het kasteel" ${st.coins < rc ? 'disabled' : ''}>${pic('hamer', 'herstel')}${rc}</button>` : ''}<button class="go" data-a="fight">Start</button>`;
   } else if (mode === 'battle') {
     el.dock.innerHTML = `<div class="abs">${ABILITIES.filter(a => st.b[a.b].open).map(a => `<button class="ab" data-a="ab" data-id="${a.id}" title="${a.d}"><b><img src="assets/icoon/${a.id}.webp" alt=""><i></i></b><span>${a.s}</span></button>`).join('')}</div>
-    <div class="ctl"><button data-a="banner"></button><button data-a="speed"></button><button data-a="pause"></button></div>`; tick();
+    <div class="ctl"><button class="rond" data-a="pause"></button><button class="rond" data-a="speed" aria-label="Tempo"></button><button class="rond" data-a="banner" aria-label="Haal banier weg">${pic('banier', '')}</button></div>`; tick();
   }
 }
 let lastHud = '';
 function tick() {                                // lichte updates tijdens het gevecht
   if (mode !== 'battle' || !B) return;
   for (const b of el.dock.querySelectorAll('.ab')) { const id = b.dataset.id, c = B.cd[id], m = B.cdMax?.[id] || 1; b.classList.toggle('wait', c > 0); b.classList.toggle('aim', aim === id); b.firstElementChild.lastElementChild.style.setProperty('--p', c > 0 ? 1 - c / m : 1); b.children[1].textContent = c > 0 ? Math.ceil(c) + ' s' : ABILITIES.find(a => a.id === id).s; }
-  const [x, y, z] = el.dock.querySelectorAll('.ctl button'); if (z) { x.textContent = st.banner ? 'Banier weg' : 'Vrij vechten'; x.disabled = !st.banner; y.textContent = `Tempo ${speed}×`; z.textContent = paused ? 'Verder' : 'Pauze'; }
+  const [x, y, z] = el.dock.querySelectorAll('.ctl button'); if (z) { z.hidden = !st.banner; if (y.textContent !== speed + '×') y.textContent = speed + '×'; if (x.dataset.p !== String(paused)) { x.dataset.p = paused; x.setAttribute('aria-label', paused ? 'Verder' : 'Pauze'); x.innerHTML = `<svg class="i" viewBox="0 0 20 20"><path fill="currentColor" d="${paused ? 'M5 3l12 7-12 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z'}"/></svg>`; } }
   const k = [Math.round(B.gain.coins), Math.round(st.heart * 100), Math.round(st.unity), st.wis].join(); if (k !== lastHud) { lastHud = k; hud(); }
 }
 
@@ -71,11 +71,12 @@ function idleMove(dt) {
 function prep() {
   cam.vast = false;  mode = 'prep'; B = null; aim = null; st.banner = null; paused = false; parts.length = 0; ui.labels = true; refresh(); hud(); dock(); save();
   if (st.event) showEvent(st.event, false);
-  else if (st.wave === 1) hint('Tik op een gebouw om te upgraden');
+  else if (st.wave === 1) hint('Tik op een gebouw. Sleep om rond te kijken.');
   else hint('');
 }
-function closeSheet() { sheetOf = null; ui.sel = null; el.sheet.hidden = true; if (mode === 'prep') { refresh(); dock(); ui.labels = true; if (st.wave === 1 && BIDS.some(b => level(st, b))) hint('Klaar? Start de eerste golf'); } }
-function openSheet(k) { sheetOf = k; ui.labels = false; if (BUILDINGS[k]) { const b = BUILDINGS[k], z = Math.max(cam.s, cam.min * 1.3); liggend() ? camGa(b.x + Math.min(430, cam.w * 0.5) / 2 / z, b.y - 20, z) : camGa(b.x, b.y + cam.h * 0.26 / z, z); } ui.sel = BUILDINGS[k] ? k : null; el.sheet.hidden = false; el.dock.hidden = true; hint(''); drawSheet(true); }
+function ruimte() { const r = el.sheet.hidden ? null : el.sheet.getBoundingClientRect(); cam.rand = !r ? { t: 60, b: liggend() ? 30 : 75, r: 0 } : liggend() ? { t: 60, b: 40, r: cam.w - r.left } : { t: 60, b: cam.h - r.top + 30, r: 0 }; }
+function closeSheet() { sheetOf = null; ui.sel = null; el.sheet.hidden = true; ruimte(); if (mode === 'prep') { refresh(); dock(); ui.labels = true; if (st.wave === 1 && BIDS.some(b => level(st, b))) hint('Klaar? Start de eerste golf'); } }
+function openSheet(k) { sheetOf = k; ui.labels = false; ui.sel = BUILDINGS[k] ? k : null; el.sheet.hidden = false; el.dock.hidden = true; hint(''); drawSheet(true); ruimte(); if (BUILDINGS[k]) { const b = BUILDINGS[k], z = cam.s; liggend() ? camGa(b.x + cam.rand.r / 2 / z, b.y - 15, z) : camGa(b.x, b.y - 15 + (cam.rand.b - 70) / 2 / z, z); } }
 
 function trackCard(id, i, S) {
   const t = BUILDINGS[id].tracks[i], b = st.b[id], L = b.t[i], pf = pendingFork(st, id, i), k = cost(st, id, i, S), ok = canPay(st, k);
@@ -181,7 +182,7 @@ function tik(e) {
   let id = null, bd = 1; for (const k of BIDS) { if (k === 'poort') continue; const [x, y, w] = DORP.huis[k], d = Math.hypot((x - p.x) / (w * 0.5), (y - w * 0.14 - p.y) / (w * 0.5)); if (d < bd) { bd = d; id = k; } } if (!id && GATES.some(g => dist(g, p) < 75)) id = 'poort';
   if (id) { sfx('tap'); openSheet(id); } else if (sheetOf) closeSheet();
 }
-cv.addEventListener('pointerdown', e => { wake(); cv.setPointerCapture?.(e.pointerId); vinger.set(e.pointerId, e); cam.vast = true; cam.vx = cam.vy = 0; knijp = 0; sleep = vinger.size === 1 ? { x: e.clientX, y: e.clientY, los: false, t: e.timeStamp } : { ...sleep, los: true }; });
+cv.addEventListener('pointerdown', e => { wake(); if (e.isPrimary) vinger.clear(); try { cv.setPointerCapture(e.pointerId); } catch {} vinger.set(e.pointerId, e); cam.vast = true; cam.vx = cam.vy = 0; knijp = 0; sleep = vinger.size === 1 ? { x: e.clientX, y: e.clientY, los: false, t: e.timeStamp } : { ...sleep, los: true }; });
 cv.addEventListener('pointermove', e => {
   const v = vinger.get(e.pointerId); if (!v || !sleep) return; const dx = e.clientX - v.clientX, dy = e.clientY - v.clientY, dt = Math.max(8, e.timeStamp - v.timeStamp) / 1000;
   if (vinger.size > 1) {
@@ -189,14 +190,14 @@ cv.addEventListener('pointermove', e => {
   }
   if (!sleep.los && Math.hypot(e.clientX - sleep.x, e.clientY - sleep.y) < 9) return;
   if (!sleep.los) { sleep.los = true; vinger.set(e.pointerId, e); return; }
-  vinger.set(e.pointerId, e); cam.to = null; cam.x -= dx / cam.s; cam.y -= dy / cam.s; cam.vx = cam.vx * 0.6 + dx / cam.s / dt * 0.4; cam.vy = cam.vy * 0.6 + dy / cam.s / dt * 0.4; klem();
+  vinger.set(e.pointerId, e); sleep.laatst = e.timeStamp; cam.to = null; cam.x -= dx / cam.s; cam.y -= dy / cam.s; cam.vx = cam.vx * 0.6 + dx / cam.s / dt * 0.4; cam.vy = cam.vy * 0.6 + dy / cam.s / dt * 0.4; klem();
 });
-function los(e) { if (!vinger.delete(e.pointerId)) return; if (vinger.size) { knijp = 0; return; } cam.vast = false; if (e.type === 'pointerup' && sleep && !sleep.los) tik(e); sleep = null; }
+function los(e) { if (!vinger.delete(e.pointerId)) return; if (vinger.size) { knijp = 0; return; } cam.vast = false; if (e.timeStamp - (sleep?.laatst || 0) > 90) cam.vx = cam.vy = 0; if (e.type === 'pointerup' && sleep && !sleep.los) tik(e); sleep = null; }
 cv.addEventListener('pointerup', los); cv.addEventListener('pointercancel', los);
 function zoom(f, px, py) { const a = toWorld(px, py); cam.s = clamp(cam.s * f, cam.min, Math.max(2.4, cam.min * 2)); const b = toWorld(px, py); cam.x += a.x - b.x; cam.y += a.y - b.y; klem(); }
-cv.addEventListener('wheel', e => { e.preventDefault(); cam.to = null; zoom(Math.exp(-e.deltaY * 0.0014), e.clientX, e.clientY); }, { passive: false });
-addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOf) closeSheet(); });
-addEventListener('resize', resize); 
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.to = null; cam.vx = cam.vy = 0; if (e.ctrlKey || e.metaKey) return zoom(Math.exp(-e.deltaY * 0.008), e.clientX, e.clientY); const m = e.deltaMode ? 30 : 1; cam.x += (e.shiftKey ? e.deltaY : e.deltaX) * m / cam.s; cam.y += (e.shiftKey ? 0 : e.deltaY) * m / cam.s; klem(); }, { passive: false });
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOf) closeSheet(); const p = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (p && el.modal.hidden) { cam.to = null; cam.x += p[0] * 45 / cam.s; cam.y += p[1] * 45 / cam.s; klem(); } if (e.key === '+' || e.key === '=') zoom(1.15, cam.w / 2, cam.h / 2); if (e.key === '-') zoom(1 / 1.15, cam.w / 2, cam.h / 2); });
+addEventListener('resize', () => { resize(); ruimte(); klem(); }); 
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'battle' && el.modal.hidden) { paused = true; tick(); hint('Pauze'); } });
 
 let last = 0, acc = 0;

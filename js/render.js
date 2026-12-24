@@ -20,14 +20,14 @@ function loadAll(onStep) {
 const ok = i => i && i.complete && i.naturalWidth;
 
 // ---------- Camera: slepen, knijpen, scrollen ----------
-const cam = { s: 0.75, x: 0, y: 0, w: 0, h: 0, dpr: 1, shake: 0, min: 0.5, vx: 0, vy: 0, to: null };
+const cam = { s: 0.75, x: 0, y: 0, w: 0, h: 0, dpr: 1, shake: 0, min: 0.5, vx: 0, vy: 0, to: null, rand: { t: 60, b: 90, r: 0 } };
 function resize() {
   const H = innerHeight, W = innerWidth, anders = !cam.w || (cam.w > cam.h) !== (W > H); cam.dpr = Math.min(2.5, devicePixelRatio || 1); cam.w = W; cam.h = H; cv.width = Math.round(W * cam.dpr); cv.height = Math.round(H * cam.dpr);
-  cam.min = liggend() ? Math.max(W / (MAP.w + ZIJ * 2), H / 900) : Math.max(W / MAP.w, H / MAP.h); cam.to = null; if (anders) { cam.s = camBegin(); cam.x = camMidden(); cam.y = 20; } klem();
+  cam.min = Math.max(W / (MAP.w + ZIJ * 2), H / (liggend() ? 900 : 1290)); cam.to = null; if (anders) { cam.s = camBegin(); cam.x = camMidden(); cam.y = 20; } klem();
 }
-const camBegin = () => liggend() ? Math.max(cam.min, cam.h / 610) : cam.min * 1.03;
-const camMidden = () => liggend() && cam.w < 1100 ? 55 / cam.s : 0;
-function klem() { cam.s = clamp(cam.s, cam.min, Math.max(2.4, cam.min * 2)); const a = cam.w / 2 / cam.s, b = cam.h / 2 / cam.s; const e = liggend() ? ZIJ : 0; cam.x = a * 2 >= MAP.w + e * 2 ? MAP.l + MAP.w / 2 : clamp(cam.x, MAP.l - e + a, MAP.l + MAP.w + e - a); cam.y = clamp(cam.y, MAP.t + b, MAP.t + MAP.h - b); }
+const camBegin = () => liggend() ? Math.max(cam.min * 1.25, cam.h / 640) : Math.max(cam.min, cam.w / 480, cam.h / 1010);
+const camMidden = () => 0;
+function klem() { cam.s = clamp(cam.s, cam.min, Math.max(2.4, cam.min * 2)); const a = cam.w / 2 / cam.s, b = cam.h / 2 / cam.s; const o = cam.rand, q = 1 / cam.s, e = ZIJ * (liggend() ? 0.8 : 0.2), l = MAP.l - e + a, r = MAP.l + MAP.w + e - a + o.r * q; cam.x = l > r ? (l + r) / 2 : clamp(cam.x, l, r); cam.y = clamp(cam.y, MAP.t + b - o.t * q, MAP.t + MAP.h - b + o.b * q); }
 function camGa(x, y, s = cam.s) { cam.to = { x, y, s }; cam.vx = cam.vy = 0; }
 function camStap(dt) {
   if (cam.to) { const k = calm ? 1 : 1 - Math.exp(-dt * 7), o = cam.to; cam.x += (o.x - cam.x) * k; cam.y += (o.y - cam.y) * k; cam.s += (o.s - cam.s) * k; if (Math.hypot(o.x - cam.x, o.y - cam.y) < 0.6 && Math.abs(o.s - cam.s) < 0.004) cam.to = null; }
@@ -131,7 +131,7 @@ function drawBanner(c, b, t) {
 }
 const bordje = (c, w, h, q) => { c.beginPath(); c.moveTo(-w / 2 + q, -h / 2); c.lineTo(w / 2 - q, -h / 2); c.lineTo(w / 2, -h / 2 + q); c.lineTo(w / 2, h / 2 - q); c.lineTo(w / 2 - q, h / 2); c.lineTo(-w / 2 + q, h / 2); c.lineTo(-w / 2, h / 2 - q); c.lineTo(-w / 2, -h / 2 + q); c.closePath(); c.fill(); };
 function label(c, p, txt, n, up, prijs) {        // vaste schermgrootte, dus altijd leesbaar
-  c.save(); c.font = `600 13px ${FONT}`; const tw = c.measureText(txt).width, P = prijs ? [['munt', prijs[0]], ['rol', prijs[1]]].filter(q => q[1]) : [], nw = prijs ? P.reduce((a, q) => a + 23 + String(q[1]).length * 8, 0) : 26, w = tw + 20 + nw; if (p.x < -50 || p.x > cam.w + 50) return c.restore(); c.translate(clamp(p.x, w / 2 + 6, cam.w - w / 2 - 6), p.y);
+  c.save(); c.font = `600 13px ${FONT}`; const tw = c.measureText(txt).width, P = prijs ? [['munt', prijs[0]], ['rol', prijs[1]]].filter(q => q[1]) : [], nw = prijs ? P.reduce((a, q) => a + 23 + String(q[1]).length * 8, 0) : 26, w = tw + 20 + nw; if (p.x < -50 || p.x > cam.w + 50 || (!liggend() && (p.y < 66 || p.y > cam.h - 88))) return c.restore(); c.translate(clamp(p.x, w / 2 + 6, cam.w - w / 2 - 6), p.y);
   c.shadowColor = 'rgba(12,4,30,.55)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.fillStyle = '#3b2030'; bordje(c, w + 5, 31, 8); c.shadowColor = 'transparent'; c.fillStyle = up ? '#ffc35a' : '#94573a'; bordje(c, w + 2.5, 28.5, 7); c.fillStyle = prijs ? '#443163' : '#2c1c50'; bordje(c, w - 2, 24, 5);
   c.fillStyle = prijs ? '#d8ccf4' : '#fff6e8'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, -w / 2 + 11, 1); c.font = `600 12.5px ${FONT}`;
   if (prijs) { let x = -w / 2 + tw + 17; for (const [i, v] of P) { if (ok(IMG[i])) c.drawImage(IMG[i], x, -8.5, 17, 17); c.fillStyle = '#fff6e8'; c.fillText(v, x + 19, 1); x += 23 + String(v).length * 8; } }
@@ -157,9 +157,10 @@ function render(st, B, dt, now, ui) {
   camStap(dt || 1 / 60);
   const c = cx, d = cam.dpr, t = now / 1000, k = cam.s * d; cam.shake = Math.max(0, cam.shake - dt * 18); const sx = (Math.random() - 0.5) * cam.shake * d, sy = (Math.random() - 0.5) * cam.shake * d;
   const ox = (cam.w / 2 - cam.x * cam.s) * d, oy = (cam.h / 2 - cam.y * cam.s) * d, hw = cam.w / 2 / cam.s, hh = cam.h / 2 / cam.s, zicht = (p, m) => Math.abs(p.x - cam.x) < hw + m && Math.abs(p.y - cam.y) < hh + m;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#241a45'; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, ox + sx, oy + sy); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#392d69'; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, ox + sx, oy + sy); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   if (ok(IMG.kaart)) c.drawImage(IMG.kaart, MAP.l, MAP.t, MAP.w, MAP.h);
   if (cam.x - hw < MAP.l && ok(IMG.zijl)) c.drawImage(IMG.zijl, MAP.l - ZIJ, MAP.t, ZIJ + 0.6, MAP.h); if (cam.x + hw > MAP.l + MAP.w && ok(IMG.zijr)) c.drawImage(IMG.zijr, MAP.l + MAP.w - 0.6, MAP.t, ZIJ, MAP.h);
+  for (const [y0, y1] of [[MAP.t, MAP.t + 110], [MAP.t + MAP.h, MAP.t + MAP.h - 110]]) if (Math.abs(cam.y - y0) < hh + 112) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#392d69'); g.addColorStop(1, 'rgba(57,45,105,0)'); c.fillStyle = g; c.fillRect(cam.x - hw - 9, Math.min(y0, y1), hw * 2 + 18, 110); }
   if (B) takeFx(B);
   sfeer(c, t, zicht);
   if (B?.S.gateAura) GATES.forEach(g => glow(c, 'fire', g.x, g.y, 125, 0.34 + Math.sin(t * 5) * 0.08, 1));
@@ -191,5 +192,5 @@ function render(st, B, dt, now, ui) {
   const V = c.createRadialGradient(cam.w / 2, cam.h * 0.48, Math.max(cam.w, cam.h) * 0.3, cam.w / 2, cam.h * 0.48, Math.max(cam.w, cam.h) * 0.75); V.addColorStop(0, 'rgba(22,10,50,0)'); V.addColorStop(1, 'rgba(22,10,50,.42)'); c.fillStyle = V; c.fillRect(0, 0, cam.w, cam.h);
   if (ui.labels) for (const id of BIDS) { const b = BUILDINGS[id], w = DORP.huis[id][2]; label(c, toScreen({ x: b.x, y: b.y + (id === 'poort' ? 52 : w * 0.3) }), b.n, level(st, id), ui.can[id], st.b[id].open ? 0 : BUILDINGS[id].cost); }
   // pijl aan de rand voor vijanden buiten beeld
-  if (B) { const dicht = {}; for (const f of B.foes) if (!dicht[f.d] || rim(f) < rim(dicht[f.d])) dicht[f.d] = f; for (const i in dicht) { const p = toScreen(dicht[i]), x = clamp(p.x, 26, cam.w - 26), y = liggend() ? clamp(p.y, 30, cam.h - 30) : clamp(p.y, 112, cam.h - 190); if (Math.hypot(p.x - x, p.y - y) < 14) continue; const q = Math.sin(t * 8) * 4; c.save(); c.translate(x, y); c.rotate(Math.atan2(p.y - y, p.x - x)); c.shadowColor = 'rgba(12,4,30,.6)'; c.shadowBlur = 10; c.fillStyle = '#ff5a40'; c.strokeStyle = '#fff1dd'; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(q + 15, 0); c.lineTo(q - 8, -14); c.lineTo(q - 2, 0); c.lineTo(q - 8, 14); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
+  if (B) { const dicht = {}; for (const f of B.foes) if (!dicht[f.d] || rim(f) < rim(dicht[f.d])) dicht[f.d] = f; for (const i in dicht) { const p = toScreen(dicht[i]), x = clamp(p.x, 26, cam.w - 26), y = liggend() ? clamp(p.y, 74, cam.h - 30) : clamp(p.y, 84, cam.h - 120); if (Math.hypot(p.x - x, p.y - y) < 14) continue; const q = Math.sin(t * 8) * 4; c.save(); c.translate(x, y); c.rotate(Math.atan2(p.y - y, p.x - x)); c.shadowColor = 'rgba(12,4,30,.6)'; c.shadowBlur = 10; c.fillStyle = '#ff5a40'; c.strokeStyle = '#fff1dd'; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(q + 15, 0); c.lineTo(q - 8, -14); c.lineTo(q - 2, 0); c.lineTo(q - 8, 14); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
 }

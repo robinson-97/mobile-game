@@ -4,7 +4,7 @@ Een mobiel spel in het Nederlands: verdedig een Japans samoeraidorp tegen dertig
 
 - **10 gebouwen, elk 3 paden van 10 niveaus**, met blijvende splitsingen op niveau 3 en 7. Vijf gebouwen koop je vrij met munten of wijsheid.
 - **14 verbanden** tussen paden van verschillende gebouwen, **22 gebeurtenissen** met keuzes die goed of slecht uitpakken, 5 bevelen, 5 eindbazen en weer.
-- Tijdens een golf zet je een banier waar je krijgers verzamelen. Sleep om te schuiven, knijp of scroll om te zoomen.
+- Tijdens een golf zet je een banier waar je krijgers verzamelen. Sleep of scroll om rond te kijken, knijp (of Ctrl + scroll, of + en -) om te zoomen.
 
 ## Spelen
 Zet de map op een webserver, bijvoorbeeld `python3 -m http.server`, en open `index.html`. Er is geen bouwstap. De voortgang staat in de browser.
