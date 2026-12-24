@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Draaijaar</title>
+<meta name="claude:search" content="Draaijaar is een Nederlandstalig muziekspel voor op de telefoon. Je hoort een liedje via YouTube en legt de plaat op de juiste plek in je stapel, van oud naar nieuw. Alleen of met maximaal acht spelers op één toestel. Muziekquiz met jaartallen, roze achtergrond met gekleurde platenruggen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f6a9c6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Draaijaar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light;--roze:#f6a9c6;--licht:#ffe3ee;--inkt:#35102b;--rood:#d92c1c;--teal:#0a6a66;--geel:#ffc93c;
+  --kop:Shrikhand,"Cooper Black",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{height:100%;background:var(--roze)}
+body{margin:0;min-height:100dvh;background:var(--roze);color:var(--inkt);font:500 17px/1.45 Figtree,system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;overflow-x:clip}
+main{max-width:520px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+h1,h2,.jaar{font-family:var(--kop);font-weight:400;line-height:1.05}
+button,input,a.knop{font:inherit;color:inherit}
+button,a.knop{border:0;border-radius:999px;background:var(--licht);min-height:46px;padding:8px 18px;font-weight:700;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;touch-action:manipulation}
+button:active,a.knop:active{transform:scale(.97)}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--inkt);outline-offset:3px}
+.hoofd{background:var(--rood);color:#fff;width:100%;min-height:58px;font-size:19px;font-weight:800}
+.stil{background:none;text-decoration:underline;text-underline-offset:4px}
+
+/* start */
+#start{gap:20px}
+#start h1{font-size:clamp(50px,16vw,76px);margin-top:4px}
+.poster{position:relative;height:clamp(170px,31dvh,250px);margin:calc(-14px - env(safe-area-inset-top)) -16px 0;overflow:hidden;background:var(--rood)}
+.poster .schijf{position:absolute;height:calc(100% - 28px);width:auto;left:50%;top:14px;transform:translateX(-50%)}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:800;padding:0;margin-bottom:8px}
+.spelers{display:grid;gap:8px}
+.speler{display:flex;gap:8px}
+.speler input{flex:1;border:0;border-radius:12px;background:#fff;padding:10px 14px;min-height:46px}
+.speler button{width:46px;padding:0;flex:none;font-size:22px}
+.keuze{display:flex;flex-wrap:wrap;gap:8px}
+#kMuziek{display:grid;grid-template-columns:1fr 1fr}
+.keuze label{position:relative;flex:1 0 auto}
+.keuze input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.keuze span{display:block;text-align:center;padding:10px 14px;border-radius:12px;background:var(--licht);font-weight:700}
+.keuze input:checked+span{background:var(--inkt);color:#fff}
+.keuze input:focus-visible+span{outline:3px solid var(--inkt);outline-offset:3px}
+.uitleg{font-size:15px;margin-top:8px}
+details{background:var(--licht);border-radius:12px;padding:12px 16px}
+summary{font-weight:800;cursor:pointer}
+details ol{margin:10px 0 2px;padding-left:22px}details li{margin-bottom:6px}
+
+/* spel */
+.balk{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.balk h2{font-size:28px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 4px 3px 0}
+.balk b{white-space:nowrap}
+.balk button{padding:8px 14px}
+.stand{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px;scrollbar-width:none;font-size:14px;font-weight:700}
+.stand span{flex:none;background:var(--licht);border-radius:8px;padding:4px 10px}
+.stand .nu{background:var(--inkt);color:#fff}
+#draaier{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center;background:var(--teal);color:#fff;
+  margin:0 -16px;padding:16px}
+#plaat{position:relative;width:200px;height:200px}
+#scherm{position:absolute;inset:0;background:#000;clip-path:circle(29% at 50% 50%)}
+#scherm iframe,#scherm>div{display:block;width:100%;height:100%;border:0}
+#plaat .schijf{position:absolute;inset:0;width:100%;pointer-events:none}
+.schijf{display:block}
+.draait .schijf .rond{animation:draai 2.4s linear infinite}
+.schijf .rond{transform-origin:50% 50%;transform-box:fill-box}
+@keyframes draai{to{transform:rotate(1turn)}}
+#applink{position:absolute;inset:0;border-radius:50%}
+.bediening{display:grid;gap:8px;align-content:center}
+.bediening button{color:var(--inkt);padding:8px 10px;font-size:15px}
+.bediening p{font-size:15px;font-weight:700}
+#draaier.open{display:block;padding:0}
+.open #plaat{width:100%;height:auto;aspect-ratio:16/9}
+.open #scherm{clip-path:none}
+.open .schijf,.open .bediening{display:none}
+#draaier.open.app{display:none}
+
+.stapel{list-style:none;margin:14px 0 0;padding:0 0 12px}
+.rug{display:flex;align-items:center;gap:12px;min-height:50px;padding:5px 14px;border-radius:4px;color:#fff;line-height:1.2}
+.rug .jaar{font-size:25px;flex:none;width:66px}
+.rug div{font-size:14px;overflow:hidden}
+.rug b,.rug i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rug b{font-size:15px}
+.gleuf button{width:100%;min-height:44px;background:none;border-radius:4px;padding:0;font-size:15px;gap:10px}
+.gleuf button::before,.gleuf button::after{content:"";flex:1;border-top:2px dashed currentColor;opacity:.5}
+.gleuf .hier{background:var(--geel);min-height:54px;margin:5px 0;width:100%;font-size:17px;box-shadow:0 5px 0 #35102b33}
+.gleuf .hier::before,.gleuf .hier::after{display:none}
+.nieuw{animation:val .45s cubic-bezier(.2,1.3,.5,1)}
+@keyframes val{from{transform:translateY(-34px) rotate(-3deg);opacity:0}}
+
+.onder{position:sticky;bottom:0;margin:auto -16px calc(-16px - env(safe-area-inset-bottom));padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--licht)}
+.gok{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rood);display:block}
+
+.hoes{color:#fff;padding:18px 16px;margin:0 -16px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.hoes .jaar{font-size:clamp(62px,21vw,92px)}
+.hoes h3{font-size:23px;line-height:1.15}
+.hoes p{grid-column:1/-1}
+.oordeel{font-family:var(--kop);font-size:30px;line-height:1.1;margin:18px 0 4px}
+#einde{gap:16px}#einde h1{font-size:clamp(42px,13vw,62px)}
+.rang{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rang li{display:flex;justify-content:space-between;background:var(--licht);border-radius:12px;padding:12px 16px;font-weight:700}
+.rang li:first-child{background:var(--geel);font-size:21px}
+
+#toast{position:fixed;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));max-width:488px;margin:auto;background:var(--inkt);color:#fff;
+  border-radius:12px;padding:12px 16px;font-weight:700;z-index:9}
+dialog{border:0;border-radius:18px;padding:22px;background:#fff;color:var(--inkt);width:min(88vw,360px)}
+dialog::backdrop{background:#35102bb3}
+dialog div{display:grid;gap:8px;margin-top:16px}
+@media(max-width:350px){#draaier{grid-template-columns:1fr;justify-items:center}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="start">
+  <div class="poster" aria-hidden="true" data-schijf></div>
+  <h1>Draaijaar</h1>
+  <p>Luister naar de plaat en leg hem op de goede plek in je stapel, van oud naar nieuw.</p>
+  <button class="hoofd" id="verder" hidden>Verder met je spel</button>
+  <fieldset><legend>Wie spelen er mee?</legend>
+    <div class="spelers" id="spelers"></div>
+    <button id="erbij" style="margin-top:8px">Speler erbij</button>
+    <p class="uitleg" id="soloUitleg">Alleen? Dan heb je drie levens en ga je voor de hoogste stapel.</p>
+  </fieldset>
+  <fieldset><legend>Welke platen?</legend><div class="keuze" id="kMuziek"></div></fieldset>
+  <fieldset id="fDoel"><legend>Wie wint?</legend><div class="keuze" id="kDoel"></div></fieldset>
+  <fieldset><legend>Waar speelt de muziek?</legend><div class="keuze" id="kBron"></div>
+    <p class="uitleg" id="bronUitleg"></p></fieldset>
+  <button class="hoofd" id="begin">Begin nieuw spel</button>
+  <details><summary>Zo speel je</summary><ol>
+    <li>Iedereen begint met één plaat.</li>
+    <li>Speel de nieuwe plaat af en tik op de plek waar hij hoort.</li>
+    <li>Ligt hij goed? Dan is hij van jou. Ligt hij fout? Dan gaat hij weg.</li>
+    <li>Je mag ook het jaar gokken. Zit je er hooguit één jaar naast, dan verdien je een naald.</li>
+    <li>Met een naald ruil je een plaat om, of vraag je het decennium.</li>
+  </ol></details>
+</main>
+
+<main id="spel" hidden>
+  <div class="balk"><h2 id="wie"></h2><b id="naalden"></b><button id="stop">Stop</button></div>
+  <div class="stand" id="stand"></div>
+  <section id="draaier" aria-label="Platenspeler">
+    <div id="plaat"><div id="scherm"><div id="yt"></div></div><div data-schijf aria-hidden="true"></div>
+      <a id="applink" target="_blank" rel="noopener" aria-label="Speel deze plaat in YouTube" hidden></a></div>
+    <div class="bediening"><p id="status" aria-live="polite"></p>
+      <button id="pauze">Pauze</button><button id="spoel">20 sec verder</button>
+      <button id="ruil">Andere plaat</button><button id="hint">Decennium</button></div>
+  </section>
+  <div id="onthul" hidden></div>
+  <ol class="stapel" id="stapel"></ol>
+  <div class="onder" id="onder"></div>
+</main>
+
+<main id="einde" hidden></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="stopvraag"><h2>Stoppen?</h2><p>Dit spel wordt dan gewist.</p><div><button class="hoofd" id="stopJa">Stop dit spel</button><button id="stopNee">Speel verder</button></div></dialog>
+
+<script src="songs.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
